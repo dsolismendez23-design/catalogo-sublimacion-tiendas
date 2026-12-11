@@ -127,24 +127,32 @@ window.api.alProgreso((p) => {
 
 // ---------- Árbol de temas ----------
 function construirArbol() {
-  const raiz = { hijos: new Map(), total: 0 };
+  const raiz = { hijos: new Map(), total: 0, propios: 0 };
   for (const d of disenos) {
     let n = raiz;
     n.total++;
     for (const parte of d.ruta) {
-      if (!n.hijos.has(parte)) n.hijos.set(parte, { hijos: new Map(), total: 0 });
+      if (!n.hijos.has(parte)) n.hijos.set(parte, { hijos: new Map(), total: 0, propios: 0, portada: d.id });
       n = n.hijos.get(parte);
       n.total++;
     }
+    n.propios++;
   }
   return raiz;
 }
 
 const abiertos = new Set();
+let arbolRaiz = null;
+const ordenNombre = (a, b) => a[0].localeCompare(b[0], 'es', { numeric: true });
+function nodoDe(ruta) {
+  let n = arbolRaiz;
+  for (const p of ruta) { n = n?.hijos.get(p); if (!n) return null; }
+  return n;
+}
 function pintarArbol() {
-  const raiz = construirArbol();
+  const raiz = arbolRaiz = construirArbol();
   const pinta = (nodo, ruta) => [...nodo.hijos.entries()]
-    .sort((a, b) => a[0].localeCompare(b[0], 'es', { numeric: true }))
+    .sort(ordenNombre)
     .map(([nombre, hijo]) => {
       const r = [...ruta, nombre];
       const clave = r.join('\u0001');
@@ -194,6 +202,11 @@ function buscar() {
   const q = $('#buscar').value.trim();
   let lista = disenos;
   if (filtroRuta.length) lista = lista.filter((d) => filtroRuta.every((p, i) => d.ruta[i] === p));
+  // Sin texto buscado, un tema con categorías muestra las categorías arriba y debajo solo sus diseños propios
+  const nodo = q || !arbolRaiz ? null : nodoDe(filtroRuta);
+  const subcats = nodo ? [...nodo.hijos.entries()].sort(ordenNombre) : [];
+  if (subcats.length) lista = lista.filter((d) => d.ruta.length === filtroRuta.length);
+  pintarCategorias(subcats);
 
   if (q) {
     const codigos = q.split(/[\s,;]+/).filter(Boolean);
@@ -217,7 +230,7 @@ function buscar() {
   $('#grilla').innerHTML = '';
   $('.resultados').scrollTop = 0;
   pintarMigas(q);
-  $('#vacio').classList.toggle('oculto', resultado.length > 0 || !disenos.length);
+  $('#vacio').classList.toggle('oculto', resultado.length > 0 || subcats.length > 0 || !disenos.length);
   $('#vacio').innerHTML = q
     ? `No hay diseños que coincidan con "${esc(q)}"${filtroRuta.length ? ' en este tema.<br><br><button class="sec" data-todos>Buscar en todos los temas</button>' : '.'}`
     : 'Este tema no tiene diseños.';
@@ -228,8 +241,27 @@ $('#vacio').addEventListener('click', (e) => { if (e.target.closest('[data-todos
 function pintarMigas(q) {
   const partes = ['Todos', ...filtroRuta];
   $('#migas').innerHTML = partes.map((p, i) => `<span data-nivel="${i}">${esc(p)}</span>`).join('<i>›</i>');
-  $('#conteo').textContent = `${resultado.length.toLocaleString('es-CR')} diseño${resultado.length === 1 ? '' : 's'}${q ? ' encontrados' : ''}`;
+  const nCat = $('#categorias').children.length;
+  const txtCat = `${nCat} categoría${nCat === 1 ? '' : 's'}`;
+  const txtDis = `${resultado.length.toLocaleString('es-CR')} diseño${resultado.length === 1 ? '' : 's'}${q ? ' encontrados' : ''}`;
+  $('#conteo').textContent = nCat ? (resultado.length ? `${txtCat} · ${txtDis}` : txtCat) : txtDis;
 }
+
+// Cuadros de categorías (subcarpetas del tema elegido)
+function pintarCategorias(subcats) {
+  $('#categorias').classList.toggle('oculto', !subcats.length);
+  $('#categorias').innerHTML = subcats.map(([nombre, n]) => `<button class="categoria" data-cat="${esc(nombre)}">
+      <div class="img"><img loading="lazy" src="${mini(n.portada)}" alt=""></div>
+      <div class="cat-info"><b>${esc(nombre)}</b><small>${n.hijos.size ? `${n.hijos.size} categoría${n.hijos.size === 1 ? '' : 's'} · ` : ''}${n.total.toLocaleString('es-CR')} diseño${n.total === 1 ? '' : 's'}</small></div>
+    </button>`).join('');
+}
+$('#categorias').addEventListener('click', (e) => {
+  const c = e.target.closest('[data-cat]');
+  if (c) elegirTema([...filtroRuta, c.dataset.cat]);
+});
+$('#categorias').addEventListener('error', (e) => {
+  if (e.target.tagName === 'IMG') { e.target.parentElement.classList.add('error'); e.target.remove(); }
+}, true);
 $('#migas').addEventListener('click', (e) => {
   const s = e.target.closest('[data-nivel]');
   if (s) elegirTema(filtroRuta.slice(0, +s.dataset.nivel));
