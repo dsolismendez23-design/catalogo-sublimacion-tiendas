@@ -294,3 +294,7 @@ select { font: inherit; width: 100%; border: 1px solid var(--borde); border-radi
 select:focus { outline: 2px solid var(--pri-claro); border-color: var(--pri); }
 .tienda-sel select { font-weight: 700; color: var(--pri); border-color: var(--pri); background: var(--pri-claro); }
 .tienda-sel select:invalid, .tienda-sel select.falta { border-color: #d33; background: #fff4f4; color: var(--texto); }
+
+/* Visor de un diseño: botón "Atrás" en vez de × */
+.cerrar.atras { font-size: 15px; font-weight: 700; padding: 7px 14px; border-radius: 999px; color: var(--pri); background: #fff; border: 1px solid var(--pri); box-shadow: 0 2px 8px rgba(0, 0, 0, .15); right: auto; left: 10px; }
+.cerrar.atras:hover { background: var(--pri); color: #fff; }
