@@ -132,7 +132,7 @@ function construirArbol() {
     let n = raiz;
     n.total++;
     for (const parte of d.ruta) {
-      if (!n.hijos.has(parte)) n.hijos.set(parte, { hijos: new Map(), total: 0, propios: 0, portada: d.id });
+      if (!n.hijos.has(parte)) n.hijos.set(parte, { hijos: new Map(), total: 0, propios: 0 });
       n = n.hijos.get(parte);
       n.total++;
     }
@@ -250,18 +250,13 @@ function pintarMigas(q) {
 // Cuadros de categorías (subcarpetas del tema elegido)
 function pintarCategorias(subcats) {
   $('#categorias').classList.toggle('oculto', !subcats.length);
-  $('#categorias').innerHTML = subcats.map(([nombre, n]) => `<button class="categoria" data-cat="${esc(nombre)}">
-      <div class="img"><img loading="lazy" src="${mini(n.portada)}" alt=""></div>
-      <div class="cat-info"><b>${esc(nombre)}</b><small>${n.hijos.size ? `${n.hijos.size} categoría${n.hijos.size === 1 ? '' : 's'} · ` : ''}${n.total.toLocaleString('es-CR')} diseño${n.total === 1 ? '' : 's'}</small></div>
-    </button>`).join('');
+  // Solo el nombre de la categoría o tema (sin imagen ni cantidades)
+  $('#categorias').innerHTML = subcats.map(([nombre]) => `<button class="categoria" data-cat="${esc(nombre)}">${esc(nombre)}</button>`).join('');
 }
 $('#categorias').addEventListener('click', (e) => {
   const c = e.target.closest('[data-cat]');
   if (c) elegirTema([...filtroRuta, c.dataset.cat]);
 });
-$('#categorias').addEventListener('error', (e) => {
-  if (e.target.tagName === 'IMG') { e.target.parentElement.classList.add('error'); e.target.remove(); }
-}, true);
 $('#migas').addEventListener('click', (e) => {
   const s = e.target.closest('[data-nivel]');
   if (s) elegirTema(filtroRuta.slice(0, +s.dataset.nivel));
