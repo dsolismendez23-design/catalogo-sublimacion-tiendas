@@ -41,6 +41,9 @@
       </aside>
 
       <div class="resultados">
+        <label class="barra-tienda" for="pedTienda"><span>🏬 Tienda <span class="req">*</span></span>
+          <select id="pedTienda"><option value="">Seleccione la tienda…</option></select>
+        </label>
         <div class="res-cab">
           <button id="btnTemas" class="sec movil-solo">☰ Temas</button>
           <div id="migas"></div>
@@ -55,9 +58,6 @@
 
       <aside class="pedido">
         <h2>Pedido <button class="cerrar-panel movil-solo" data-cerrar-panel>×</button></h2>
-        <label class="tienda-sel">Tienda <span class="req">*</span>
-          <select id="pedTienda"><option value="">Seleccione la tienda…</option></select>
-        </label>
         <div id="clientesTabs" class="clientes-tabs"></div>
         <label>Nombre del cliente (opcional)
           <input id="pedCliente" type="text" placeholder="Nombre del cliente" autocomplete="off">

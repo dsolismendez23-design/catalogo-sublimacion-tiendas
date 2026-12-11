@@ -100,9 +100,20 @@ async function buscarVersionNueva(silencioso) {
   if (!silencioso) sincronizando(true);
   try {
     const v = await versionPublicada();
-    const nueva = v.fecha && v.fecha > fechaEmbebida();
+    const appNueva = !!(v.app && window.APP_VERSION && v.app !== window.APP_VERSION);
+    const nueva = (v.fecha && v.fecha > fechaEmbebida()) || appNueva;
     $('#btnSync .punto').classList.toggle('oculto', !nueva);
-    if (silencioso) { if (nueva) toast('Hay diseños nuevos del Drive: toque ⟳ para cargarlos'); return; }
+    if (silencioso) {
+      // Al abrir: si hay una versión más nueva se carga sola (una vez por sesión, para no quedar en un ciclo)
+      const marca = `${v.app}|${v.fecha}`;
+      let ya = '';
+      try { ya = sessionStorage.getItem('tiendas_recargado') || ''; } catch { /* sin almacenamiento */ }
+      if (nueva && ya !== marca) {
+        try { sessionStorage.setItem('tiendas_recargado', marca); } catch { /* sin almacenamiento */ }
+        location.replace(`${location.pathname}?v=${Date.now()}`);
+      } else if (nueva) toast('Hay una versión nueva: toque ⟳ para cargarla');
+      return;
+    }
     if (nueva) {
       toast('Cargando el catálogo nuevo…');
       // Se agrega ?v= para que el navegador no use la copia guardada; el pedido en curso queda guardado
@@ -539,8 +550,10 @@ $('#btnHacerPedido').onclick = async () => {
   const resumen = `${datos.length} cliente${datos.length === 1 ? '' : 's'} · ${t.d} diseños · ${cant(t.u)} unidades`;
   const tienda = $('#pedTienda').value;
   if (!tienda) {
-    document.body.classList.add('ver-pedido');
+    cerrarPaneles();
+    mostrarVista('catalogo');
     $('#pedTienda').classList.add('falta');
+    $('#pedTienda').scrollIntoView({ block: 'center' });
     await aviso('Seleccione la tienda que hace el pedido.');
     $('#pedTienda').focus();
     return;

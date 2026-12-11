@@ -53,7 +53,7 @@ function generarMovil(catalogo, archivoDestino, opciones = {}) {
   const datos = JSON.stringify(catalogoCompacto(catalogo)).replace(/</g, '\\u003c');
   // Antes de app.js van el catálogo y api-web.js, que en Windows reemplaza preload.js
   const antesDeApp = [
-    `<script>window.CATALOGO_EMBEBIDO=${datos};window.CATALOGO_PUBLICADO=${!!opciones.web};</script>`,
+    `<script>window.CATALOGO_EMBEBIDO=${datos};window.CATALOGO_PUBLICADO=${!!opciones.web};window.APP_VERSION=${JSON.stringify(require('./package.json').version)};</script>`,
     `<script>${seguro(leer('api-web.js'))}</script>`,
   ].join('\n');
 
@@ -71,7 +71,7 @@ function generarMovil(catalogo, archivoDestino, opciones = {}) {
   if (opciones.web) {
     fs.writeFileSync(path.join(dir, 'manifest.webmanifest'), JSON.stringify(MANIFIESTO, null, 2), 'utf-8');
     // Archivo chiquito con la fecha del catálogo: el ícono ⟳ del celular lo consulta para saber si hay versión nueva
-    fs.writeFileSync(path.join(dir, 'version.json'), JSON.stringify({ fecha: catalogo.fecha, disenos: catalogo.disenos.length }), 'utf-8');
+    fs.writeFileSync(path.join(dir, 'version.json'), JSON.stringify({ fecha: catalogo.fecha, disenos: catalogo.disenos.length, app: require('./package.json').version }), 'utf-8');
     for (const f of ['icono-180.png', 'icono-192.png', 'icono-512.png']) {
       fs.copyFileSync(path.join(__dirname, 'build', 'web', f), path.join(dir, f));
     }

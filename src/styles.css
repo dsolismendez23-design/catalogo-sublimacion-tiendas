@@ -292,9 +292,14 @@ body.modo-web .solo-escritorio { display: none !important; }
 /* Caja de selección de la tienda (panel del pedido) */
 select { font: inherit; width: 100%; border: 1px solid var(--borde); border-radius: 8px; padding: 8px 10px; background: #fff; color: var(--texto); }
 select:focus { outline: 2px solid var(--pri-claro); border-color: var(--pri); }
-.tienda-sel select { font-weight: 700; color: var(--pri); border-color: var(--pri); background: var(--pri-claro); }
-.tienda-sel select:invalid, .tienda-sel select.falta { border-color: #d33; background: #fff4f4; color: var(--texto); }
 
 /* Visor de un diseño: botón "Atrás" en vez de × */
 .cerrar.atras { font-size: 15px; font-weight: 700; padding: 7px 14px; border-radius: 999px; color: var(--pri); background: #fff; border: 1px solid var(--pri); box-shadow: 0 2px 8px rgba(0, 0, 0, .15); right: auto; left: 10px; }
 .cerrar.atras:hover { background: var(--pri); color: #fff; }
+
+/* Tienda: barra arriba del catálogo, siempre visible */
+.barra-tienda { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 8px 12px; background: var(--pri-claro); border: 1px solid var(--pri); border-radius: var(--radio); color: var(--pri); font-size: 14px; font-weight: 700; }
+.barra-tienda > span { white-space: nowrap; }
+.barra-tienda select { flex: 1; max-width: 320px; font-weight: 700; color: var(--pri); border-color: var(--pri); background: #fff; }
+.barra-tienda select.falta { border-color: #d33; background: #fff4f4; color: var(--texto); outline: 2px solid #f6c2c2; }
+@media (max-width: 760px) { .barra-tienda { margin-bottom: 8px; } .barra-tienda select { max-width: none; } }
