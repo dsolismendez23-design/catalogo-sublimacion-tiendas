@@ -55,14 +55,22 @@ function cargarCatalogo(cat) {
   }
 }
 
+// Ícono ⟳ del encabezado: gira mientras se actualiza
+function sincronizando(si) {
+  $('#btnSync').disabled = si;
+  $('#btnSync').classList.toggle('girando', si);
+}
+
 async function actualizar(silencioso) {
   const btn = $('#btnActualizar');
   btn.disabled = true;
   btn.textContent = 'Actualizando…';
+  sincronizando(true);
   $('#progreso').classList.remove('oculto');
   const r = await window.api.actualizarCatalogo();
   btn.disabled = false;
   btn.textContent = '⟳ Actualizar catálogo';
+  sincronizando(false);
   $('#progreso').classList.add('oculto');
   if (r.ok) {
     cargarCatalogo(r.catalogo);
@@ -75,6 +83,41 @@ async function actualizar(silencioso) {
     aviso('No se pudo actualizar desde Google Drive (¿sin internet?). Se sigue mostrando el catálogo guardado.');
   }
 }
+
+// Celular / enlace publicado: el navegador no puede leer el Drive (Google lo bloquea sin una clave), así que se
+// busca la última versión que GitHub armó desde el Drive (version.json, lo escribe movil.js) y, si es más nueva, se carga.
+const fechaEmbebida = () => window.CATALOGO_EMBEBIDO?.fecha || '';
+async function versionPublicada() {
+  const r = await fetch(`version.json?nc=${Date.now()}`, { cache: 'no-store' });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return r.json();
+}
+async function buscarVersionNueva(silencioso) {
+  if (!window.CATALOGO_PUBLICADO) {
+    if (!silencioso) aviso('Este es el archivo para celular: no se actualiza solo. Para ver diseños nuevos, genere un archivo nuevo en la app de la computadora (Configuración → Generar archivo para celular).');
+    return;
+  }
+  if (!silencioso) sincronizando(true);
+  try {
+    const v = await versionPublicada();
+    const nueva = v.fecha && v.fecha > fechaEmbebida();
+    $('#btnSync .punto').classList.toggle('oculto', !nueva);
+    if (silencioso) { if (nueva) toast('Hay diseños nuevos del Drive: toque ⟳ para cargarlos'); return; }
+    if (nueva) {
+      toast('Cargando el catálogo nuevo…');
+      // Se agrega ?v= para que el navegador no use la copia guardada; el pedido en curso queda guardado
+      location.replace(`${location.pathname}?v=${Date.now()}`);
+      return;
+    }
+    const f = new Date(fechaEmbebida());
+    aviso(`Ya tiene el catálogo más reciente: ${disenos.length.toLocaleString('es-CR')} diseños, revisado en el Drive el ${f.toLocaleDateString('es-CR')} a las ${f.toLocaleTimeString('es-CR', { hour: '2-digit', minute: '2-digit' })}\n\nLos cambios del Drive se publican solos varias veces al día. Si acaba de subir diseños, pueden tardar unas horas en aparecer aquí; en la app de Windows se ven de inmediato.`);
+  } catch {
+    if (!silencioso) aviso('No se pudo revisar si hay catálogo nuevo (¿sin internet?). Se sigue mostrando el catálogo guardado.');
+  } finally {
+    if (!silencioso) sincronizando(false);
+  }
+}
+$('#btnSync').onclick = () => (WEB ? buscarVersionNueva(false) : actualizar(false));
 
 window.api.alProgreso((p) => {
   const total = p.carpetas + p.pendientes;
@@ -852,5 +895,6 @@ $('#btnDrive').onclick = () => window.api.abrirDrive();
   // Siempre se refresca al abrir para traer los diseños nuevos; mientras tanto se usa la copia guardada.
   // En el celular el catálogo viene dentro del archivo y no se puede leer el Drive directamente.
   if (!WEB) actualizar(!!cat);
+  else buscarVersionNueva(true); // avisa con un punto en ⟳ si ya hay una versión más nueva publicada
   if (!angosta()) $('#buscar').focus();
 })();

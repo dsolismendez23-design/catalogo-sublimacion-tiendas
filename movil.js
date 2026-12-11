@@ -70,6 +70,8 @@ function generarMovil(catalogo, archivoDestino, opciones = {}) {
   fs.writeFileSync(archivoDestino, html, 'utf-8');
   if (opciones.web) {
     fs.writeFileSync(path.join(dir, 'manifest.webmanifest'), JSON.stringify(MANIFIESTO, null, 2), 'utf-8');
+    // Archivo chiquito con la fecha del catálogo: el ícono ⟳ del celular lo consulta para saber si hay versión nueva
+    fs.writeFileSync(path.join(dir, 'version.json'), JSON.stringify({ fecha: catalogo.fecha, disenos: catalogo.disenos.length }), 'utf-8');
     for (const f of ['icono-180.png', 'icono-192.png', 'icono-512.png']) {
       fs.copyFileSync(path.join(__dirname, 'build', 'web', f), path.join(dir, f));
     }
