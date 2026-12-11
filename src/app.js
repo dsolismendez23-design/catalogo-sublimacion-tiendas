@@ -324,7 +324,6 @@ function abrirVisor(idx) {
 $('#visorAnt').onclick = () => abrirVisor(visorIdx - 1);
 $('#visorSig').onclick = () => abrirVisor(visorIdx + 1);
 $('#visorAgregar').onclick = () => { alternar(resultado[visorIdx]); abrirVisor(visorIdx); };
-$('#visorDrive').onclick = () => window.api.abrirDrive(resultado[visorIdx].id);
 document.addEventListener('keydown', (e) => {
   if ($('#visor').classList.contains('oculto')) return;
   if (e.key === 'Escape') $('#visor').classList.add('oculto');
@@ -469,31 +468,18 @@ $('#pedVaciar').onclick = async () => {
 };
 
 // ---------- Tienda que hace el pedido ----------
-const TIENDAS = ['SAN RAMÓN', 'HEREDIA', 'CARTAGO', 'GUAPILES', 'DESAMPARADOS', 'TIBAS', 'BODEGA'];
+const TIENDAS = ['Cartago', 'Heredia', 'Guápiles', 'San Ramón', 'Desamparados', 'Tibás'];
 const CLAVE_TIENDA = 'tiendas_tiendaPedido';
-$('#tiendasLista').innerHTML = TIENDAS.map((t) => `<button class="tienda-btn" data-tienda="${esc(t)}">${esc(t)}</button>`).join('');
-
-// Pregunta la tienda (obligatoria); devuelve su nombre o null si se cancela. La última usada queda marcada.
-function elegirTienda(resumen) {
-  return new Promise((resolve) => {
-    let previa = '';
-    try { previa = localStorage.getItem(CLAVE_TIENDA) || ''; } catch { /* sin almacenamiento */ }
-    $('#tiendaResumen').textContent = resumen;
-    document.querySelectorAll('[data-tienda]').forEach((b) => b.classList.toggle('sugerido', b.dataset.tienda === previa));
-    $('#tienda').classList.remove('oculto');
-    const fin = (t) => {
-      $('#tienda').classList.add('oculto');
-      $('#tienda').onclick = null;
-      if (t) try { localStorage.setItem(CLAVE_TIENDA, t); } catch { /* sin almacenamiento */ }
-      resolve(t);
-    };
-    $('#tienda').onclick = (e) => {
-      const b = e.target.closest('[data-tienda]');
-      if (b) fin(b.dataset.tienda);
-      else if (e.target.closest('[data-cancelar]') || e.target === $('#tienda')) fin(null);
-    };
-  });
-}
+// El pedido guarda el nombre en mayúsculas (como los pedidos anteriores); la última tienda usada queda elegida
+$('#pedTienda').insertAdjacentHTML('beforeend', TIENDAS.map((t) => `<option value="${esc(t.toLocaleUpperCase('es'))}">${esc(t)}</option>`).join(''));
+try {
+  const previa = localStorage.getItem(CLAVE_TIENDA) || '';
+  if ([...$('#pedTienda').options].some((o) => o.value && o.value === previa)) $('#pedTienda').value = previa;
+} catch { /* sin almacenamiento */ }
+$('#pedTienda').addEventListener('change', () => {
+  $('#pedTienda').classList.remove('falta');
+  try { localStorage.setItem(CLAVE_TIENDA, $('#pedTienda').value); } catch { /* sin almacenamiento */ }
+});
 
 // ---------- Archivo del pedido: PDF o Excel ----------
 const CLAVE_FORMATO = 'tiendas_formatoPedido';
@@ -551,8 +537,14 @@ $('#btnHacerPedido').onclick = async () => {
   }));
   const t = { d: datos.reduce((s, c) => s + c.items.length, 0), u: datos.reduce((s, c) => s + unid(c.items), 0) };
   const resumen = `${datos.length} cliente${datos.length === 1 ? '' : 's'} · ${t.d} diseños · ${cant(t.u)} unidades`;
-  const tienda = await elegirTienda(resumen);
-  if (!tienda) return;
+  const tienda = $('#pedTienda').value;
+  if (!tienda) {
+    document.body.classList.add('ver-pedido');
+    $('#pedTienda').classList.add('falta');
+    await aviso('Seleccione la tienda que hace el pedido.');
+    $('#pedTienda').focus();
+    return;
+  }
   const formato = await elegirFormato(`${tienda} · ${resumen}`);
   if (!formato) return;
 
@@ -852,7 +844,6 @@ async function pintarConfig() {
   const c = await window.api.leerConfig();
   $('#cfgNegocio').value = c.negocio;
   $('#cfgWhatsapp').value = c.whatsapp;
-  $('#cfgDrive').value = c.enlaceDrive;
 }
 $('#cfgGuardar').onclick = async () => {
   const antes = await window.api.leerConfig();
@@ -860,12 +851,11 @@ $('#cfgGuardar').onclick = async () => {
     const c = await window.api.guardarConfig({
       negocio: $('#cfgNegocio').value.trim(),
       whatsapp: $('#cfgWhatsapp').value.trim(),
-      enlaceDrive: $('#cfgDrive').value.trim(),
+      enlaceDrive: antes.enlaceDrive, // la carpeta del Drive no se muestra ni se cambia desde la app
     });
     toast('Configuración guardada');
-    if (c.enlaceDrive !== antes.enlaceDrive) { mostrarVista('catalogo'); filtroRuta = []; actualizar(); }
   } catch {
-    aviso('El enlace de Google Drive no es válido. Copie el enlace de la carpeta desde Drive (https://drive.google.com/drive/folders/…).');
+    aviso('No se pudo guardar la configuración.');
   }
 };
 $('#cfgCarpetaPDF').onclick = () => window.api.mostrarCarpeta(0);
@@ -905,7 +895,6 @@ function mostrarVista(v) {
 }
 document.querySelectorAll('.pestanas button').forEach((b) => b.addEventListener('click', () => mostrarVista(b.dataset.vista)));
 $('#btnActualizar').onclick = () => actualizar(false);
-$('#btnDrive').onclick = () => window.api.abrirDrive();
 
 // ---------- Inicio ----------
 (async function iniciar() {

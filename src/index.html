@@ -37,7 +37,6 @@
         <div id="arbol"></div>
         <div class="temas-pie">
           <button id="btnActualizar" class="sec solo-escritorio">⟳ Actualizar catálogo</button>
-          <button id="btnDrive" class="link">Abrir carpeta en Google Drive</button>
         </div>
       </aside>
 
@@ -56,6 +55,9 @@
 
       <aside class="pedido">
         <h2>Pedido <button class="cerrar-panel movil-solo" data-cerrar-panel>×</button></h2>
+        <label class="tienda-sel">Tienda <span class="req">*</span>
+          <select id="pedTienda"><option value="">Seleccione la tienda…</option></select>
+        </label>
         <div id="clientesTabs" class="clientes-tabs"></div>
         <label>Nombre del cliente <span class="req">*</span>
           <input id="pedCliente" type="text" placeholder="Nombre del cliente" autocomplete="off">
@@ -123,10 +125,6 @@
           <input id="cfgWhatsapp" type="text" placeholder="Ej. 506 8888 8888 (con código de país)">
           <small>Si se deja vacío, WhatsApp se abre para elegir el contacto.</small>
         </label>
-        <label class="solo-escritorio">Carpeta del catálogo en Google Drive
-          <input id="cfgDrive" type="text">
-          <small>La carpeta debe estar compartida como "Cualquier persona con el enlace". Cada subcarpeta es un tema y el nombre de cada imagen es su código.</small>
-        </label>
         <div class="fila-botones">
           <button id="cfgGuardar" class="pri">Guardar</button>
           <button id="cfgCarpetaPDF" class="sec solo-escritorio">Abrir carpeta de pedidos</button>
@@ -160,7 +158,6 @@
         <div class="fila-botones">
           <button id="visorAnt" class="sec">‹</button>
           <button id="visorSig" class="sec">›</button>
-          <button id="visorDrive" class="sec">Ver original</button>
           <button id="visorAgregar" class="pri">Agregar al pedido</button>
         </div>
       </div>
@@ -188,14 +185,6 @@
   </div>
 
   <!-- Tienda que hace el pedido -->
-  <div id="tienda" class="modal oculto">
-    <div class="dialogo chico">
-      <h3 class="neutro">¿Qué tienda hace el pedido?</h3>
-      <p id="tiendaResumen" class="suave"></p>
-      <div id="tiendasLista" class="tiendas"></div>
-      <div class="fila-botones derecha"><button data-cancelar class="sec">Cancelar</button></div>
-    </div>
-  </div>
 
   <!-- Formato del archivo -->
   <div id="formato" class="modal oculto">

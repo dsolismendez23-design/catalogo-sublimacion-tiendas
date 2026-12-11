@@ -4,7 +4,6 @@
 (function () {
   const CLAVE_PEDIDOS = 'catalogoSublimacionTiendas_pedidos';
   const CLAVE_CONFIG = 'catalogoSublimacionTiendas_config';
-  const ENLACE_DRIVE = 'https://drive.google.com/drive/folders/1UswdTNur0HFNMGvHxOR00U9_NrrzANbN';
   const urlImagen = (id, sz) => `https://lh3.googleusercontent.com/d/${id}=w${sz}`;
 
   const leer = (clave, defecto) => { try { return JSON.parse(localStorage.getItem(clave)) ?? defecto; } catch { return defecto; } };
@@ -99,6 +98,5 @@
       descargar(g.archivo);
     },
     descargarArchivo: async (numero, formato) => { const g = archivos.get(`${numero}.${formato}`); if (g) descargar(g.archivo); },
-    abrirDrive: async (id) => { window.open(id ? `https://drive.google.com/file/d/${id}/view` : ENLACE_DRIVE, '_blank'); },
   };
 })();

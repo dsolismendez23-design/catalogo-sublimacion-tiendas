@@ -242,5 +242,3 @@ ipcMain.handle('movil:generar', () => {
   return { archivo: path.basename(r.archivo), disenos: r.disenos };
 });
 
-ipcMain.handle('drive:abrir', (_e, id) => shell.openExternal(
-  id ? `https://drive.google.com/file/d/${id}/view` : leerConfig().enlaceDrive));

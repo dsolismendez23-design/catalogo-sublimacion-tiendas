@@ -288,3 +288,9 @@ body.modo-web .solo-escritorio { display: none !important; }
 .categoria::before { content: "📁"; font-size: 20px; flex: none; }
 .categoria:hover { background: var(--pri-claro); border-color: var(--pri); color: var(--pri); box-shadow: 0 4px 14px rgba(60, 30, 90, .12); }
 @media (max-width: 760px) { .categorias { grid-template-columns: 1fr 1fr; } .categoria { min-height: 56px; font-size: 13px; padding: 10px; } }
+
+/* Caja de selección de la tienda (panel del pedido) */
+select { font: inherit; width: 100%; border: 1px solid var(--borde); border-radius: 8px; padding: 8px 10px; background: #fff; color: var(--texto); }
+select:focus { outline: 2px solid var(--pri-claro); border-color: var(--pri); }
+.tienda-sel select { font-weight: 700; color: var(--pri); border-color: var(--pri); background: var(--pri-claro); }
+.tienda-sel select:invalid, .tienda-sel select.falta { border-color: #d33; background: #fff4f4; color: var(--texto); }

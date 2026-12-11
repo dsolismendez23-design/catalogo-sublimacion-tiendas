@@ -18,5 +18,4 @@ contextBridge.exposeInMainWorld('api', {
   abrirArchivo: (numero, formato) => ipcRenderer.invoke('pedidos:abrir', numero, formato),
   mostrarCarpeta: (numero, formato) => ipcRenderer.invoke('pedidos:carpeta', numero, formato),
   arrastrarArchivo: (numero, formato) => ipcRenderer.send('pedidos:arrastrar', numero, formato),
-  abrirDrive: (id) => ipcRenderer.invoke('drive:abrir', id),
 });
