@@ -102,7 +102,7 @@ function copiarArchivo(file) {
 }
 
 async function abrirWhatsApp(textoPlano) {
-  const numero = String(leerConfig().whatsapp || '').replace(/D/g, '');
+  const numero = String(leerConfig().whatsapp || '').replace(/\D/g, '');
   const texto = encodeURIComponent(textoPlano || '');
   // WhatsApp de escritorio si está instalado; si no, WhatsApp Web en el navegador
   if (app.getApplicationNameForProtocol('whatsapp://')) {

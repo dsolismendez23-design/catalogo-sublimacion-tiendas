@@ -523,7 +523,8 @@ async function generarArchivo(p, formato, enviar = true) {
   const archivo = await window.Documentos.generar(p, formato, mini, cfg.negocio || 'MODATEX Sublimado');
   return window.api.guardarDocumento({
     numero: p.numero, formato, nombre: archivo.name, bytes: await archivo.arrayBuffer(),
-    texto: window.Documentos.textoWhatsApp(p), enviar,
+    // Excel: el mensaje lleva solo el nombre del archivo (sin el detalle del pedido); PDF lleva el resumen
+    texto: formato === 'xlsx' ? archivo.name : window.Documentos.textoWhatsApp(p), enviar,
   });
 }
 
