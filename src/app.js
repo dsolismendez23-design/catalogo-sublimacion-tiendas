@@ -427,11 +427,10 @@ $('#clientesTabs').addEventListener('click', async (e) => {
 
 $('#btnOtroCliente').onclick = async () => {
   const c = cli();
-  if (!c.cliente.trim()) { await aviso('Escriba el nombre de este cliente antes de agregar otro.'); $('#pedCliente').focus(); return; }
-  if (!c.items.length) { await aviso(`Agregue al menos un diseño para ${c.cliente.trim()} antes de pasar al siguiente cliente.`); return; }
+  if (!c.items.length) { await aviso(`Agregue al menos un diseño para ${c.cliente.trim() || 'este cliente'} antes de pasar al siguiente cliente.`); return; }
   envio.clientes.push(clienteVacio());
   elegirCliente(envio.clientes.length - 1);
-  toast(`Cliente ${envio.clientes.length}: escriba el nombre y elija sus diseños`);
+  toast(`Cliente ${envio.clientes.length}: elija sus diseños (el nombre es opcional)`);
   $('#pedCliente').focus();
 };
 
@@ -523,16 +522,17 @@ function limpiarError(err) {
 
 let ultimo = null; // { pedido, formato } del diálogo "Pedido listo"
 $('#btnHacerPedido').onclick = async () => {
-  // Los clientes que quedaron vacíos no cuentan; los demás necesitan nombre y al menos un diseño
+  // Los clientes que quedaron vacíos no cuentan; los demás necesitan al menos un diseño (nombre y teléfono son opcionales)
   const clientes = envio.clientes.filter((c) => !vacio(c));
-  if (!clientes.length) { await aviso('Escriba el nombre del cliente y agregue al menos un diseño.'); $('#pedCliente').focus(); return; }
+  if (!clientes.length) { await aviso('Agregue al menos un diseño al pedido.'); return; }
   for (const c of clientes) {
     const k = envio.clientes.indexOf(c);
-    if (!c.cliente.trim()) { await aviso(`Falta el nombre del cliente ${k + 1}.`); elegirCliente(k); $('#pedCliente').focus(); return; }
-    if (!c.items.length) { await aviso(`${c.cliente.trim()} no tiene diseños. Agréguele diseños o quítelo del pedido.`); elegirCliente(k); return; }
+    if (!c.items.length) { await aviso(`${c.cliente.trim() || `El cliente ${k + 1}`} no tiene diseños. Agréguele diseños o quítelo del pedido.`); elegirCliente(k); return; }
   }
-  const datos = clientes.map((c) => ({
-    cliente: c.cliente.trim(), telefono: c.telefono.trim(), notas: c.notas.trim(),
+  // Sin nombre: "Sin nombre" si es un solo cliente, o "Cliente 2", "Cliente 3"… para distinguirlos en el PDF y el control
+  const nombreDe = (c, k) => c.cliente.trim() || (clientes.length === 1 ? 'Sin nombre' : `Cliente ${k + 1}`);
+  const datos = clientes.map((c, k) => ({
+    cliente: nombreDe(c, k), telefono: c.telefono.trim(), notas: c.notas.trim(),
     items: c.items.map((i) => ({ id: i.id, codigo: i.codigo, nombre: i.nombre || '', ruta: i.ruta, cantidad: leerCantidad(i.cantidad) ?? 1 })),
   }));
   const t = { d: datos.reduce((s, c) => s + c.items.length, 0), u: datos.reduce((s, c) => s + unid(c.items), 0) };
