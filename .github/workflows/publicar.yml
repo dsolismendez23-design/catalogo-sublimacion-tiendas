@@ -1,11 +1,13 @@
-# Publica el catálogo de TIENDAS en GitHub Pages y lo actualiza todos los días con lo que haya en Google Drive.
+# Publica el catálogo de TIENDAS en GitHub Pages y lo actualiza cada 30 minutos con lo que haya en Google Drive.
 name: Publicar catálogo tiendas
 
 on:
   push:
     branches: [main]
   schedule:
-    - cron: '20 */4 * * *'  # cada 4 horas (6:20, 10:20 a. m., 2:20 p. m.… hora de Costa Rica); si una corrida falla, la siguiente lo corrige
+    # Cada 30 minutos, en minutos poco usados. GitHub se salta muchas tareas programadas cuando está cargado
+    # (con 'cada 4 horas' llegaba a pasar 19 horas sin actualizar), así que se programan seguido para que alguna corra.
+    - cron: '13,43 * * * *'
   workflow_dispatch:        # botón "Run workflow" para actualizar al momento
 
 permissions:
