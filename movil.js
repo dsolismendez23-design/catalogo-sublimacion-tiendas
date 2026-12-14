@@ -48,12 +48,19 @@ const MANIFIESTO = {
 };
 
 // opciones.web = true → versión publicada en internet (se actualiza sola), con manifiesto e íconos
+// Firma corta de los diseños (id, código, nombre y carpeta), sin la fecha: el celular la compara para saber si hay cambios reales
+function firmaCatalogo(catalogo) {
+  const txt = catalogo.disenos.map((d) => [d.id, d.codigo, d.nombre, d.ruta.join('/')].join('|')).sort().join('\n');
+  return require('crypto').createHash('sha1').update(txt).digest('hex').slice(0, 16);
+}
+
 function generarMovil(catalogo, archivoDestino, opciones = {}) {
   if (!catalogo?.disenos?.length) throw new Error('Todavía no hay catálogo: presione "Actualizar catálogo" primero');
   const datos = JSON.stringify(catalogoCompacto(catalogo)).replace(/</g, '\\u003c');
+  const firma = firmaCatalogo(catalogo);
   // Antes de app.js van el catálogo y api-web.js, que en Windows reemplaza preload.js
   const antesDeApp = [
-    `<script>window.CATALOGO_EMBEBIDO=${datos};window.CATALOGO_PUBLICADO=${!!opciones.web};window.APP_VERSION=${JSON.stringify(require('./package.json').version)};</script>`,
+    `<script>window.CATALOGO_EMBEBIDO=${datos};window.CATALOGO_PUBLICADO=${!!opciones.web};window.APP_VERSION=${JSON.stringify(require('./package.json').version)};window.CATALOGO_FIRMA=${JSON.stringify(firma)};</script>`,
     `<script>${seguro(leer('api-web.js'))}</script>`,
   ].join('\n');
 
@@ -71,7 +78,7 @@ function generarMovil(catalogo, archivoDestino, opciones = {}) {
   if (opciones.web) {
     fs.writeFileSync(path.join(dir, 'manifest.webmanifest'), JSON.stringify(MANIFIESTO, null, 2), 'utf-8');
     // Archivo chiquito con la fecha del catálogo: el ícono ⟳ del celular lo consulta para saber si hay versión nueva
-    fs.writeFileSync(path.join(dir, 'version.json'), JSON.stringify({ fecha: catalogo.fecha, disenos: catalogo.disenos.length, app: require('./package.json').version }), 'utf-8');
+    fs.writeFileSync(path.join(dir, 'version.json'), JSON.stringify({ fecha: catalogo.fecha, disenos: catalogo.disenos.length, app: require('./package.json').version, firma: firmaCatalogo(catalogo) }), 'utf-8');
     for (const f of ['icono-180.png', 'icono-192.png', 'icono-512.png']) {
       fs.copyFileSync(path.join(__dirname, 'build', 'web', f), path.join(dir, f));
     }

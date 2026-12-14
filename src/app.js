@@ -92,6 +92,7 @@ async function versionPublicada() {
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   return r.json();
 }
+// modo: false = el usuario tocó ⟳ · true = al abrir o volver a la app (recarga sola) · 'aviso' = mientras se usa (solo marca ⟳)
 async function buscarVersionNueva(silencioso) {
   if (!window.CATALOGO_PUBLICADO) {
     if (!silencioso) aviso('Este es el archivo para celular: no se actualiza solo. Para ver diseños nuevos, genere un archivo nuevo en la app de la computadora (Configuración → Generar archivo para celular).');
@@ -101,17 +102,19 @@ async function buscarVersionNueva(silencioso) {
   try {
     const v = await versionPublicada();
     const appNueva = !!(v.app && window.APP_VERSION && v.app !== window.APP_VERSION);
-    const nueva = (v.fecha && v.fecha > fechaEmbebida()) || appNueva;
+    // Hay algo nuevo si cambió la app o los diseños (firma); la fecha sola cambia en cada publicación aunque no haya cambios
+    const catNuevo = v.firma && window.CATALOGO_FIRMA ? v.firma !== window.CATALOGO_FIRMA : (v.fecha && v.fecha > fechaEmbebida());
+    const nueva = !!catNuevo || appNueva;
     $('#btnSync .punto').classList.toggle('oculto', !nueva);
     if (silencioso) {
       // Al abrir: si hay una versión más nueva se carga sola (una vez por sesión, para no quedar en un ciclo)
-      const marca = `${v.app}|${v.fecha}`;
+      const marca = `${v.app}|${v.firma || v.fecha}`;
       let ya = '';
       try { ya = sessionStorage.getItem('tiendas_recargado') || ''; } catch { /* sin almacenamiento */ }
-      if (nueva && ya !== marca) {
+      if (nueva && ya !== marca && silencioso !== 'aviso') {
         try { sessionStorage.setItem('tiendas_recargado', marca); } catch { /* sin almacenamiento */ }
         location.replace(`${location.pathname}?v=${Date.now()}`);
-      } else if (nueva) toast('Hay una versión nueva: toque ⟳ para cargarla');
+      } else if (nueva && silencioso === 'aviso') toast('Hay diseños o cambios nuevos: toque ⟳ para cargarlos');
       return;
     }
     if (nueva) {
@@ -121,7 +124,7 @@ async function buscarVersionNueva(silencioso) {
       return;
     }
     const f = new Date(fechaEmbebida());
-    aviso(`Ya tiene el catálogo más reciente: ${disenos.length.toLocaleString('es-CR')} diseños, revisado en el Drive el ${f.toLocaleDateString('es-CR')} a las ${f.toLocaleTimeString('es-CR', { hour: '2-digit', minute: '2-digit' })}\n\nLos cambios del Drive se publican solos varias veces al día. Si acaba de subir diseños, pueden tardar unas horas en aparecer aquí; en la app de Windows se ven de inmediato.`);
+    aviso(`Ya tiene el catálogo más reciente: ${disenos.length.toLocaleString('es-CR')} diseños, revisado en el Drive el ${f.toLocaleDateString('es-CR')} a las ${f.toLocaleTimeString('es-CR', { hour: '2-digit', minute: '2-digit' })}\n\nLos cambios del Drive se publican solos varias veces al día. Si acaba de subir diseños, pueden tardar alrededor de media hora en aparecer aquí; en la app de Windows se ven de inmediato.`);
   } catch {
     if (!silencioso) aviso('No se pudo revisar si hay catálogo nuevo (¿sin internet?). Se sigue mostrando el catálogo guardado.');
   } finally {
@@ -925,6 +928,20 @@ $('#btnActualizar').onclick = () => actualizar(false);
   // Siempre se refresca al abrir para traer los diseños nuevos; mientras tanto se usa la copia guardada.
   // En el celular el catálogo viene dentro del archivo y no se puede leer el Drive directamente.
   if (!WEB) actualizar(!!cat);
-  else buscarVersionNueva(true); // avisa con un punto en ⟳ si ya hay una versión más nueva publicada
+  else {
+    buscarVersionNueva(true); // si ya hay una versión más nueva publicada, se carga sola
+    // El celular no vuelve a abrir la app desde cero: la retoma como estaba. Por eso se revisa también
+    // cada vez que la app vuelve a la pantalla y cada 30 minutos mientras está abierta.
+    let ultimaRevision = Date.now();
+    const revisar = () => {
+      if (document.visibilityState !== 'visible' || Date.now() - ultimaRevision < 60 * 1000) return;
+      ultimaRevision = Date.now();
+      buscarVersionNueva(true);
+    };
+    document.addEventListener('visibilitychange', revisar);
+    window.addEventListener('pageshow', revisar);
+    window.addEventListener('focus', revisar);
+    setInterval(() => { if (document.visibilityState === 'visible') buscarVersionNueva('aviso'); }, 30 * 60 * 1000);
+  }
   if (!angosta()) $('#buscar').focus();
 })();
